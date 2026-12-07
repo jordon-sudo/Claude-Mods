@@ -1,6 +1,6 @@
 {
   "name": "master-prompt",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Plan-usage rings, context window and prompt cache above your message box, plus an Enhance Prompt button that rewrites your draft through a free Groq model.",
   "author": {
     "name": "DubLow Digital"

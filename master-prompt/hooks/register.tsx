@@ -447,6 +447,10 @@ export const register: Register = on => {
       description: 'Rewrite a rough prompt into a better one (free, via Groq)',
     })
     await $.command.register({
+      name: 'mp-check',
+      description: 'Report what the mod can see: key, box, Groq',
+    })
+    await $.command.register({
       name: 'plan-usage',
       description: 'Show the 5-hour, weekly, context and prompt-cache figures',
     })
@@ -505,6 +509,34 @@ export const register: Register = on => {
 
     return { text: await propose($, typed) }
   }).catch(() => ({ text: 'The rewrite could not be run just now.' }))
+
+  // Everything the mod can see about itself, so a problem can be read, not guessed.
+  on('command.run', { command: 'mp-check' }, async ($, e) => {
+    const key = await $.env.get('GROQ_API_KEY')
+    const box = await $.prompt.read()
+    const lines = [
+      `surface: ${e.presentation === undefined ? 'unknown' : 'drawn'}`,
+      `GROQ_API_KEY: ${
+        key === undefined
+          ? 'NOT FOUND - the mod cannot see it'
+          : key.trim() === ''
+            ? 'found but empty'
+            : `found, ${key.trim().length} chars, starts ${key.trim().slice(0, 4)}`
+      }`,
+      `message box readable: ${box.text === '' ? 'no (empty or hidden from mods)' : `yes, ${box.text.length} chars`}`,
+      `Enter path armed: ${(await read($, isOn)) ? 'yes' : 'no'}`,
+      `rewrite waiting: ${(await read($, offer)) === null ? 'no' : 'yes'}`,
+    ]
+
+    if (key !== undefined && key.trim() !== '') {
+      const out = await rewrite($, 'test prompt about a coffee shop')
+      lines.push(
+        `Groq call: ${'error' in out ? `FAILED - ${out.error}` : `worked, ${out.text.length} chars back`}`,
+      )
+    }
+
+    return { text: lines.join('\n') }
+  }).catch(() => ({ text: 'The check itself failed to run.' }))
 
   on('command.run', { command: 'plan-usage' }, async $ => ({
     text: report(await read($, latest), await $.clock.now()),
