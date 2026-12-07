@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, Timer } from 'claude-code'
 
 import type { Cache, Reading, Usage } from '../types'
-import { LABEL, left, pct, ring, sweep, toneOf } from './figures'
+import { LABEL, SPARKLE, left, pct, ring, sweep, toneOf } from './figures'
 
 // ---------------------------------------------------------------- state
 
@@ -266,8 +266,8 @@ const cacheLine = (cache: Cache | null, now: number): string => {
 }
 
 const HOVER = 'master-prompt'
-const PILL = '#15151a'
-const QUIET = '#c9c9d4'
+const SPARK = '#ff9f45'
+const EDGE = '#3a3a42'
 
 const report = (usage: Usage | null, now: number): string => {
   if (usage === null) {
@@ -390,13 +390,14 @@ export const register: Register = on => {
         <Box alignItems="center">
           {usage !== null &&
             cells.map(cell => (
-              <Box key={cell.key} alignItems="center" marginRight={1}>
+              <Box key={cell.key} alignItems="center" marginRight={2}>
                 <Svg
                   source={ring(cell.label, cell.reading.percent)}
                   alt={`${cell.label} ${pct(cell.reading.percent)} used`}
-                  width={44}
-                  height={44}
+                  width={24}
+                  height={24}
                 />
+                <Text bold> {pct(cell.reading.percent)}</Text>
               </Box>
             ))}
           {usage !== null && (
@@ -412,21 +413,23 @@ export const register: Register = on => {
               hover={{ scope: HOVER }}
               onPress={() => void improve($)}
             >
-              <Text backgroundColor={PILL} color={QUIET}>
-                {'  '}
-              </Text>
-              {[...LABEL].map((ch, i) => (
-                <Text
-                  backgroundColor={PILL}
-                  color={QUIET}
-                  hover={{ scope: HOVER, color: sweep(i), bold: true }}
-                >
-                  {ch}
-                </Text>
-              ))}
-              <Text backgroundColor={PILL} color={QUIET}>
-                {'  '}
-              </Text>
+              <Box
+                alignItems="center"
+                borderStyle="round"
+                borderColor={EDGE}
+                paddingX={1}
+              >
+                <Text color={SPARK}>{SPARKLE} </Text>
+                {[...LABEL].map((ch, i) => (
+                  <Text
+                    bold
+                    color={sweep(i)}
+                    hover={{ scope: HOVER, color: sweep(i), underline: true }}
+                  >
+                    {ch}
+                  </Text>
+                ))}
+              </Box>
             </Button>
           )}
           {!busy && was !== null && (
@@ -444,7 +447,10 @@ export const register: Register = on => {
           cells.map(cell => (
             <Box key={cell.key}>
               <Text color={toneOf(cell.reading.percent)}>
-                {cell.label} {pct(cell.reading.percent)}
+                {cell.label}{' '}
+              </Text>
+              <Text bold>
+                {pct(cell.reading.percent)}
                 {'  '}
               </Text>
             </Box>
@@ -460,8 +466,13 @@ export const register: Register = on => {
             hover={{ scope: HOVER }}
             onPress={() => void improve($)}
           >
+            <Text color={SPARK}>{SPARKLE} </Text>
             {[...LABEL].map((ch, i) => (
-              <Text hover={{ scope: HOVER, color: sweep(i), bold: true }}>
+              <Text
+                bold
+                color={sweep(i)}
+                hover={{ scope: HOVER, color: sweep(i), underline: true }}
+              >
                 {ch}
               </Text>
             ))}

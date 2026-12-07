@@ -63,9 +63,13 @@ test('the terminal gets the same row without Svg', async ($, on) => {
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
 
   expect(await ui.find({ type: 'Svg' })).toBeUndefined()
-  expect(await ui.find({ type: 'Text', text: /5h 24%/ })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: /7d 88%/ })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: /ctx 21%/ })).toBeDefined()
+  // The name and the figure are separate runs, so each is coloured its own way.
+  for (const name of ['5h', '7d', 'ctx']) {
+    expect(await ui.find({ type: 'Text', text: new RegExp(`^${name} $`) })).toBeDefined()
+  }
+  for (const figure of ['24%', '88%', '21%']) {
+    expect(await ui.find({ type: 'Text', text: figure })).toBeDefined()
+  }
   expect(await ui.find({ key: 'master' })).toBeDefined()
   await ui.unmount()
 })

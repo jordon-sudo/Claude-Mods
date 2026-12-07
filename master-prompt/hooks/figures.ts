@@ -25,27 +25,27 @@ export const pct = (percent: number | null): string =>
 const FACE = 'system-ui,-apple-system,Segoe UI,sans-serif'
 
 /**
- * A donut carrying its own name and figure INSIDE the ring, in the shape the
- * app already draws for context.
+ * A small donut in the shape the app already draws for context: the ring
+ * carries its own name, the figure is drawn beside it as bold text.
  */
 export const ring = (label: string, percent: number | null): string => {
-  const radius = 17
+  const radius = 9
   const circumference = 2 * Math.PI * radius
   const filled = (
     (Math.max(0, Math.min(100, percent ?? 0)) / 100) *
     circumference
   ).toFixed(2)
-  const rest = (circumference - Number(filled)).toFixed(2)
+  // Math.max keeps a full ring from rendering as "-0.00".
+  const rest = Math.max(0, circumference - Number(filled)).toFixed(2)
   const color = INK[toneOf(percent)]
 
   return [
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44" width="44" height="44">',
-    `<circle cx="22" cy="22" r="${radius}" fill="none" stroke="#8b8b8b" stroke-opacity="0.28" stroke-width="4"/>`,
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">',
+    `<circle cx="12" cy="12" r="${radius}" fill="none" stroke="#8b8b8b" stroke-opacity="0.32" stroke-width="2.5"/>`,
     percent === null
       ? ''
-      : `<circle cx="22" cy="22" r="${radius}" fill="none" stroke="${color}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${filled} ${rest}" transform="rotate(-90 22 22)"/>`,
-    `<text x="22" y="20" text-anchor="middle" font-family="${FACE}" font-size="10" fill="#8b8b8b">${label}</text>`,
-    `<text x="22" y="31.5" text-anchor="middle" font-family="${FACE}" font-size="11.5" font-weight="600" fill="${color}">${pct(percent)}</text>`,
+      : `<circle cx="12" cy="12" r="${radius}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="${filled} ${rest}" transform="rotate(-90 12 12)"/>`,
+    `<text x="12" y="14.6" text-anchor="middle" font-family="${FACE}" font-size="7.5" fill="#9a9aa4">${label}</text>`,
     '</svg>',
   ].join('')
 }
@@ -78,16 +78,13 @@ export const RAINBOW = [
   '#52d681',
   '#45c2ff',
   '#8b7bff',
-  '#e06bff',
 ]
 
 export const LABEL = 'Master Prompt'
 
-/** One sweep of the rainbow across the label, not a repeating cycle. */
+/** The four-pointed sparkle that sits in the button's chip. */
+export const SPARKLE = '\u2726'
+
+/** The rainbow repeats across the label, a colour a letter, as the band shows. */
 export const sweep = (index: number): string =>
-  RAINBOW[
-    Math.min(
-      RAINBOW.length - 1,
-      Math.floor((index / LABEL.length) * RAINBOW.length),
-    )
-  ] ?? '#ffffff'
+  RAINBOW[index % RAINBOW.length] ?? '#ffffff'

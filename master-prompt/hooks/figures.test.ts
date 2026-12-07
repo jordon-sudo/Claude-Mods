@@ -2,25 +2,26 @@ import { expect, test } from 'claude-code/testing'
 
 import { INK, LABEL, left, pct, ring, sweep, toneOf } from './figures'
 
-test('each ring carries its name and figure inside the circle', () => {
+test('the ring carries its name inside, and no figure', () => {
   const svg = ring('5h', 23.5)
 
-  // Both <text> nodes sit at the circle's centre (cx = 22), inside r = 17.
+  // The name sits at the circle's centre; the figure is drawn beside it.
   expect(svg).toContain('>5h</text>')
-  expect(svg).toContain('>24%</text>')
-  expect(svg).toContain('x="22" y="20"')
-  expect(svg).toContain('x="22" y="31.5"')
-  expect(svg).toContain('<circle cx="22" cy="22" r="17"')
+  expect(svg).not.toContain('24%')
+  expect(svg).toContain('x="12" y="14.6"')
+  // Back to the original size: a 24px box around r = 9.
+  expect(svg).toContain('viewBox="0 0 24 24" width="24" height="24"')
+  expect(svg).toContain('<circle cx="12" cy="12" r="9"')
 })
 
 test('the arc is the share used, and absent before a reading', () => {
-  const circumference = 2 * Math.PI * 17
+  const circumference = 2 * Math.PI * 9
 
   expect(ring('7d', 100)).toContain(`stroke-dasharray="${circumference.toFixed(2)} 0.00"`)
   expect(ring('7d', 50)).toContain(`stroke-dasharray="${(circumference / 2).toFixed(2)}`)
   // No reading: the track alone, so exactly one circle is drawn.
   expect(ring('7d', null).match(/<circle/g)).toHaveLength(1)
-  expect(ring('7d', null)).toContain('>--</text>')
+
 })
 
 test('the figure is coloured by how tight the window is', () => {
@@ -40,12 +41,12 @@ test('pct and left read the way a person would say them', () => {
   expect(left(0)).toBe('now')
 })
 
-test('the rainbow sweeps once across the label, never repeating', () => {
+test('the rainbow runs a colour per letter and repeats', () => {
   const colours = [...LABEL].map((_, i) => sweep(i))
 
   expect(colours[0]).toBe('#ff5f6d')
-  expect(colours[LABEL.length - 1]).toBe('#e06bff')
-  // One sweep: each colour's positions are contiguous, so no colour returns.
-  const order = colours.filter((c, i) => c !== colours[i - 1])
-  expect(new Set(order).size).toBe(order.length)
+  expect(colours[1]).toBe('#ff9f45')
+  // Six colours, so the seventh letter starts the cycle again.
+  expect(colours[6]).toBe(colours[0])
+  expect(new Set(colours).size).toBe(6)
 })

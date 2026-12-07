@@ -6,8 +6,9 @@ rewrites a rough draft into a properly built prompt.
 
 ## The rings
 
-Each ring carries its own name and figure inside it, in the style the app
-already uses for context, green under 60%, amber from 60%, red from 85%:
+Each ring carries its own name inside it and its figure in bold beside it, in
+the style the app already uses for context, green under 60%, amber from 60%,
+red from 85%:
 
 - **5h** — the five-hour rate-limit window.
 - **7d** — the weekly window.
@@ -24,8 +25,11 @@ the plan is not billed in dollars at all.
 
 ## The Master Prompt button
 
-Type a rough thought, press **Master Prompt**, and the draft in the box is
-replaced by a prompt built out of five pieces:
+The button is a bordered pill with an orange sparkle chip and its label running
+a colour a letter through a repeating rainbow; hovering underlines it.
+
+Type a rough thought, press it, and the draft in the box is replaced by a
+prompt built out of five pieces:
 
 1. **The goal** — what you want and what it is for. "Explain photosynthesis" is
    weak; "Explain photosynthesis for a 10th-grade biology test tomorrow, in five
