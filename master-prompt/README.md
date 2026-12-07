@@ -32,7 +32,10 @@ fills. The button's letters run a rainbow when you hover.
 
 ## How to use it
 
-**Type `/messy-prompt` and then your rough prompt.**
+**Press the button**, or type `/messy-prompt` and then your rough prompt.
+
+Where the box cannot be read, the button falls back to whatever you last
+selected with the mouse: highlight your draft, press **✦ Enhance Prompt**.
 
 ```
 /messy-prompt write a post about my coffee shop

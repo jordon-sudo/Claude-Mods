@@ -340,3 +340,25 @@ test('Keep mine sends your own words instead', async ($, on) => {
   expect(submitted).toBe(MINE)
   await ui.unmount()
 })
+
+test('with the box unreadable, the button uses what you selected', async ($, on) => {
+  const MINE = 'write a post about my coffee shop'
+
+  OWN_COMPOSER_SESSION(on)
+  on('store.get', () => ({ value: false }))
+  on('env.get', () => ({ value: 'gsk_testkey' }))
+  on('prompt.read', () => ({ value: { text: '', cursor: 0 } }))
+  on('ui.selection', () => ({ value: { text: MINE } }))
+  on('http.fetch', () => ({
+    value: { status: 200, ok: true, headers: {}, text: groqSaid(REWRITE) },
+  }))
+
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
+  await ui.press({ key: 'master' })
+
+  // The selected draft became the offer, with both choices above the box.
+  expect(await ui.find({ key: 'take-better' })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: new RegExp(REWRITE.slice(0, 20)) })).toBeDefined()
+  await ui.unmount()
+})

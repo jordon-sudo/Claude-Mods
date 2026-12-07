@@ -328,13 +328,28 @@ const press = async ($: EngineInterface) => {
     return
   }
 
+  // The box said nothing. Before giving up on the press, take what the person
+  // last selected with the mouse: on a surface that keeps its own composer,
+  // highlighting the draft is the one way a press can still reach the words.
+  const picked = await $.ui.selection().catch(() => undefined)
+  const chosen = picked?.text?.trim() ?? ''
+
+  if (chosen !== '') {
+    $.ui.status(await propose($, chosen))
+
+    return
+  }
+
   if (await read($, isOn)) {
     await toggle($)
 
     return
   }
 
-  await arm($, 'This app keeps its message box to itself.')
+  await arm(
+    $,
+    'This app keeps its message box to itself, and nothing is selected.',
+  )
 }
 
 // --------------------------------------------------------- the figures
