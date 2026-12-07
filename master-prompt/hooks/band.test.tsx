@@ -47,14 +47,16 @@ const WRITABLE = (on: any, ownFill = false) => {
 }
 
 /** A session on the Claude desktop app, which draws its own composer. */
-const OWN_COMPOSER_SESSION = (on: any) => {
+const OWN_COMPOSER_SESSION = (on: any, ownSubmit = false) => {
   on('command.register', (_: any, e: any) => ({ value: { command: e.name } }))
   on('clock.now', () => ({ value: NOW }))
   on('session.usage', () => ({ value: READING }))
   on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
   on('prompt.fill', () =>
     ({ isFilled: false, refusal: 'no_composer', text: '', cursor: 0 }) as any)
-  on('prompt.submit', (_: any, e: any) => ({ text: e.text }) as any)
+  if (!ownSubmit) {
+    on('prompt.submit', (_: any, e: any) => ({ text: e.text }) as any)
+  }
 }
 
 test('rings and the Enhance Prompt button share one row', async ($, on) => {
@@ -223,7 +225,7 @@ test('/master-prompt with text needs no message box at all', async ($, on) => {
     command: 'master-prompt', args: 'blog post, make it good', ...RUN,
   })
 
-  expect(out.text).toBe(REWRITE)
+  expect(out.text).toContain('Pick one')
 })
 
 test('a desktop press arms the Enter path, it never dead-ends', async ($, on) => {
@@ -276,5 +278,65 @@ test('a terminal press is unaffected by that fallback', async ($, on) => {
   await ui.press({ key: 'master' })
 
   expect(box).toBe(REWRITE)
+  await ui.unmount()
+})
+
+test('/messy-prompt offers the rewrite above the box, and you pick', async ($, on) => {
+  let submitted = ''
+
+  OWN_COMPOSER_SESSION(on, true)
+  on('store.get', () => ({ value: false }))
+  on('env.get', () => ({ value: 'gsk_testkey' }))
+  on('http.fetch', () => ({
+    value: { status: 200, ok: true, headers: {}, text: groqSaid(REWRITE) },
+  }))
+  on('prompt.submit', (_: any, e: any) => {
+    submitted = e.text
+
+    return { text: e.text } as any
+  })
+
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  const out = await $.command.run({
+    command: 'messy-prompt', args: 'write a post about my coffee shop', ...RUN,
+  })
+
+  expect(out.text).toContain('Pick one')
+
+  // The rewrite is drawn above the box, with both choices, and nothing sent.
+  const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
+  expect(await ui.find({ type: 'Text', text: new RegExp(REWRITE.slice(0, 20)) })).toBeDefined()
+  expect(await ui.find({ key: 'take-mine' })).toBeDefined()
+  expect(submitted).toBe('')
+
+  // Picking the rewrite sends it, as your own words.
+  await ui.press({ key: 'take-better' })
+  expect(submitted).toBe(REWRITE)
+  await ui.unmount()
+})
+
+test('Keep mine sends your own words instead', async ($, on) => {
+  let submitted = ''
+  const MINE = 'write a post about my coffee shop'
+
+  OWN_COMPOSER_SESSION(on, true)
+  on('store.get', () => ({ value: false }))
+  on('env.get', () => ({ value: 'gsk_testkey' }))
+  on('http.fetch', () => ({
+    value: { status: 200, ok: true, headers: {}, text: groqSaid(REWRITE) },
+  }))
+  on('prompt.submit', (_: any, e: any) => {
+    submitted = e.text
+
+    return { text: e.text } as any
+  })
+
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await $.command.run({ command: 'messy-prompt', args: MINE, ...RUN })
+
+  const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
+  await ui.press({ key: 'take-mine' })
+
+  expect(submitted).toBe(MINE)
   await ui.unmount()
 })

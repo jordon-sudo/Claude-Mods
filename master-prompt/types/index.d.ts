@@ -10,6 +10,8 @@ declare module 'claude-code' {
       before: string | null
       /** One-shot: let the next send through untouched, after a rewrite. */
       pass: boolean
+      /** A rewrite waiting above the box for you to pick one of the two. */
+      offer: { mine: string; better: string } | null
     }
   }
 }

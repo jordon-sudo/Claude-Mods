@@ -30,30 +30,37 @@ Three rings with the figure beside each — `5h`, `7d` and `ctx` — then the
 prompt cache, then the button. The rings go green, amber, red as a window
 fills. The button's letters run a rainbow when you hover.
 
-## How the button works
+## How to use it
 
-Press it and it looks in your message box. What happens next is decided by
-what it finds there, not by any guess about where you are running.
+**Type `/messy-prompt` and then your rough prompt.**
 
-**If it can read your draft — the box is rewritten in place.**
-That is a terminal. The better version replaces what you typed. Read it, edit
-it, send it when you want; a **Revert** button appears beside it to put your
-own words back.
+```
+/messy-prompt write a post about my coffee shop
+```
 
-**If it cannot — the button arms instead, and says so.**
-That is the Claude desktop app, which draws its own message box and shows a
-mod nothing in it (the engine's own `no_composer`). The letters light up, and
-from then on: type, press Enter, and **nothing is sent**. The draft is
-rewritten, the send is dropped, and the better prompt is shown and placed on
-your clipboard. Paste it, edit it, send it — that send goes through untouched.
-No usage is spent on the dropped turn.
+The rewrite appears **above your message box** with two buttons: **✦ Use this**
+and **Keep mine**. Nothing is sent until you press one — the choice is yours,
+and whichever you pick goes as your own words.
 
-Press the button again, with the box empty, to disarm it.
+That works everywhere, the Claude desktop app included, because you hand the
+mod your text rather than it reading your box.
+
+### The button
+
+**In a terminal** the box is readable, so pressing **✦ Enhance Prompt**
+rewrites what you typed in place, with a **Revert** beside it.
+
+**In the Claude desktop app** no mod may read or write the message box — it
+draws its own, and the engine refuses (`no_composer`). There the button arms
+instead: press it once, then type and press Enter, and the send is held back,
+rewritten, and handed to you on the clipboard to paste and send yourself.
+Press it again with an empty box to disarm.
 
 ## Commands
 
+- `/messy-prompt <your rough text>` — rewrite it and pick above the box
 - `/master-prompt` — enhance the box (terminal), or arm and disarm (desktop)
-- `/master-prompt <your rough text>` — rewrite that text and print it, no box needed
+- `/master-prompt <your rough text>` — the same as `/messy-prompt`
 - `/plan-usage` — the figures in words
 
 ## What it builds
@@ -66,6 +73,9 @@ API key or password out of the rewrite rather than carrying it along.
 
 ## Credit
 
+The `/messy-prompt` flow — type the command before your rough prompt, see the
+rewrite above the box, pick which one to use — follows
+[zachdoesai.com/guides/claude-mods](https://zachdoesai.com/guides/claude-mods).
 The in-place rewrite — read the box, rewrite, write it back, offer a revert —
 follows [Taha-Aalam/prompt-enhancer](https://github.com/Taha-Aalam/prompt-enhancer)
 (MIT). The rewriter's instructions draw on

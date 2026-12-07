@@ -17,6 +17,11 @@ const before = atom(
   null as string | null,
 )
 const pass = atom({ plugin: 'master-prompt', key: 'pass' } as const, false)
+/** A rewrite waiting above the box for you to pick it or your own words. */
+const offer = atom(
+  { plugin: 'master-prompt', key: 'offer' } as const,
+  null as { mine: string; better: string } | null,
+)
 
 /** The toggle outlives the session, so it is kept in the store as well. */
 const KEPT = 'isOn'
@@ -259,6 +264,37 @@ const revert = async ($: EngineInterface) => {
 
 /** What the button does, which is not the same thing on every surface. */
 /**
+ * Puts a rewrite above the box for you to choose between.
+ *
+ * Nothing is sent by this: the choice is yours, and it stays there until you
+ * take one or the other.
+ */
+const propose = async ($: EngineInterface, mine: string) => {
+  const out = await fix($, mine)
+
+  if ('error' in out) {
+    return out.error
+  }
+
+  await update($, offer, () => ({ mine, better: out.text }))
+
+  return 'Rewritten. Pick one above the message box.'
+}
+
+/** Sends one of the two and clears the offer. */
+const take = async ($: EngineInterface, which: 'mine' | 'better') => {
+  const pick = await read($, offer)
+
+  if (pick === null) {
+    return
+  }
+
+  await update($, offer, () => null)
+  // `asUser` so the model reads it as your words, not as the mod's.
+  await $.prompt.submit({ text: pick[which], asUser: true, wait: false })
+}
+
+/**
  * Turns the Enter path on and says why, for a box that will not be read or
  * written. Already on, it only says so — pressing twice must not turn it off
  * by accident when the point of the press was to enhance.
@@ -403,6 +439,10 @@ export const register: Register = on => {
 
   on('session.start', async ($, e, next) => {
     await $.command.register({
+      name: 'messy-prompt',
+      description: 'Rewrite the rough prompt you type after it, then pick one',
+    })
+    await $.command.register({
       name: 'master-prompt',
       description: 'Rewrite a rough prompt into a better one (free, via Groq)',
     })
@@ -438,6 +478,18 @@ export const register: Register = on => {
     return next(e)
   }).catch(($, e, next) => next(e))
 
+  // Type the command, then your rough prompt, and pick above the box.
+  on('command.run', { command: 'messy-prompt' }, async ($, e) => {
+    const typed = e.args.trim()
+
+    return {
+      text:
+        typed === ''
+          ? 'Type your rough prompt after the command, like: /messy-prompt write a post about my coffee shop'
+          : await propose($, typed),
+    }
+  }).catch(() => ({ text: 'The rewrite could not be run just now.' }))
+
   on('command.run', { command: 'master-prompt' }, async ($, e) => {
     const typed = e.args.trim()
 
@@ -446,14 +498,12 @@ export const register: Register = on => {
 
       return {
         text: (await read($, isOn))
-          ? 'Master Prompt is on. What you send is rewritten before Claude sees it.'
-          : 'Master Prompt is off.',
+          ? 'Enhance Prompt is armed. What you send is rewritten before Claude sees it.'
+          : 'Enhance Prompt is off.',
       }
     }
 
-    const out = await fix($, typed)
-
-    return { text: 'error' in out ? out.error : out.text }
+    return { text: await propose($, typed) }
   }).catch(() => ({ text: 'The rewrite could not be run just now.' }))
 
   on('command.run', { command: 'plan-usage' }, async $ => ({
@@ -521,11 +571,12 @@ export const register: Register = on => {
     }
 
     await read($, tick)
-    const [usage, busy, armed, was] = await Promise.all([
+    const [usage, busy, armed, was, pick] = await Promise.all([
       read($, latest),
       read($, isBusy),
       read($, isOn),
       read($, before),
+      read($, offer),
     ])
     // Lit while the Enter path is armed, and while a rewrite of yours is
     // sitting in the box waiting to be sent or reverted.
@@ -542,10 +593,46 @@ export const register: Register = on => {
     ]
     const isRich = e.surface === 'desktop' || e.surface === 'mobile'
 
-    if (isRich) {
-      const { Box, Button, Svg, Text } = $.ui.resolve(e)
+    /**
+     * The rewrite waiting to be picked, drawn above the band's own row.
+     *
+     * Both buttons send: one your words, one the rewrite. Nothing goes until
+     * you press one, so the choice is never made for you.
+     */
+    const chooser = (El: ReturnType<typeof $.ui.resolve>) => {
+      const { Box, Button, Text } = El
 
       return (
+        <Box flexDirection="column" marginBottom={1}>
+          <Text dimColor>{'Enhanced prompt:'}</Text>
+          <Text>{pick === null ? '' : pick.better}</Text>
+          <Box marginTop={1}>
+            <Button
+              key="take-better"
+              label="Use this"
+              onPress={() => void take($, 'better')}
+            >
+              <Text bold color={SPARK}>
+                {SPARKLE} Use this
+              </Text>
+            </Button>
+            <Button
+              key="take-mine"
+              label="Keep mine"
+              onPress={() => void take($, 'mine')}
+            >
+              <Text dimColor>{'   Keep mine'}</Text>
+            </Button>
+          </Box>
+        </Box>
+      )
+    }
+
+    if (isRich) {
+      const El = $.ui.resolve(e)
+      const { Box, Button, Svg, Text } = El
+
+      const row = (
         <Box alignItems="center">
           {usage !== null &&
             cells.map(cell => (
@@ -599,11 +686,19 @@ export const register: Register = on => {
           )}
         </Box>
       )
+
+      return pick === null ? row : (
+        <Box flexDirection="column">
+          {chooser(El)}
+          {row}
+        </Box>
+      )
     }
 
-    const { Box, Button, Text } = $.ui.resolve(e)
+    const Term = $.ui.resolve(e)
+    const { Box, Button, Text } = Term
 
-    return (
+    const row = (
       <Box>
         {usage !== null &&
           cells.map(cell => (
@@ -653,6 +748,13 @@ export const register: Register = on => {
             )}
           </Box>
         )}
+      </Box>
+    )
+
+    return pick === null ? row : (
+      <Box flexDirection="column">
+        {chooser(Term)}
+        {row}
       </Box>
     )
   })
