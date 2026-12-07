@@ -138,7 +138,7 @@ const take = async ($: EngineInterface, text: string) => {
 
 export const register: Register = (on, options) => {
   const key = String(options.xai_api_key ?? '').trim()
-  const model = String(options.grok_model ?? 'grok-4.7').trim() || 'grok-4.7'
+  const model = String(options.grok_model ?? 'grok-4.3').trim() || 'grok-4.3'
   const isSwap = String(options.mode ?? 'review') === 'swap'
 
   on('session.start', async ($, e, next) => {

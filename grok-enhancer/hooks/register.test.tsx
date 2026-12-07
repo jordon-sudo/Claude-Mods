@@ -34,7 +34,7 @@ const SESSION = (on: any, ownSubmit = false, ownStore = false) => {
   }
 }
 
-const KEYED = { xai_api_key: 'xai-testkey', grok_model: 'grok-4.7', mode: 'review' }
+const KEYED = { xai_api_key: 'xai-testkey', grok_model: 'grok-4.3', mode: 'review' }
 
 test('Enter is rewritten, the send is dropped, and the draft waits to be edited',
   { options: KEYED },
@@ -55,7 +55,7 @@ test('Enter is rewritten, the send is dropped, and the draft waits to be edited'
     })
 
     expect(sentToXai).toContain(MINE)
-    expect(sentToXai).toContain('grok-4.7')
+    expect(sentToXai).toContain('grok-4.3')
     // Nothing reached Claude.
     expect(sent.drop).toBeDefined()
 
@@ -192,7 +192,7 @@ test('a failed call never traps your message', { options: KEYED }, async ($, on)
 })
 
 test('with no key anywhere, it says where to set one and spends nothing',
-  { options: { grok_model: 'grok-4.7', mode: 'review' } },
+  { options: { grok_model: 'grok-4.3', mode: 'review' } },
   async ($, on) => {
     let calls = 0
 
@@ -212,7 +212,7 @@ test('with no key anywhere, it says where to set one and spends nothing',
   })
 
 test('the environment key is used when the setting is empty',
-  { options: { grok_model: 'grok-4.7', mode: 'review' } },
+  { options: { grok_model: 'grok-4.3', mode: 'review' } },
   async ($, on) => {
     let auth = ''
 

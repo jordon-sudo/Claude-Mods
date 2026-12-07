@@ -1,6 +1,6 @@
 {
   "name": "grok-enhancer",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Rewrites your rough prompt into a good one through Grok (xAI), and hands it back above the message box to edit before it is sent.",
   "author": {
     "name": "DubLow Digital"
@@ -17,14 +17,17 @@
     "grok_model": {
       "type": "string",
       "title": "Grok model",
-      "description": "The xAI model id to rewrite with.",
-      "default": "grok-4.7"
+      "description": "The xAI model id. grok-4.3 is fast and cheap and follows the formula well; grok-4.7 is stronger but slower and reasons before answering.",
+      "default": "grok-4.3"
     },
     "mode": {
       "type": "string",
       "title": "What happens on Enter",
       "description": "review: hand the rewrite back to edit before sending. swap: send the rewrite straight away.",
-      "options": ["review", "swap"],
+      "options": [
+        "review",
+        "swap"
+      ],
       "default": "review"
     }
   }

@@ -80,7 +80,7 @@ draft is replaced rather than carried along.
 `/plugin configure grok-enhancer`
 
 - **xAI API key** — masked, in secure storage
-- **Grok model** — `grok-4.7` by default; change it when xAI's lineup moves
+- **Grok model** — `grok-4.3` by default; change it when xAI's lineup moves
 - **What happens on Enter** — `review` (default: edit it first) or `swap`
   (send the rewrite straight away, no review)
 
