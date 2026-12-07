@@ -1,32 +1,79 @@
 # Master Prompt
 
-A button that sits above your message box in Claude Code and rewrites whatever
-you have typed into a clearer, stronger prompt before you send it.
+One row above your message box in Claude Code: three rings showing how much of
+your plan you have spent, the prompt cache, and a **Master Prompt** button that
+rewrites a rough draft into a properly built prompt.
 
-Type a rough thought — "blog post about our new roofing service, make it good" —
-press **✨ Improve prompt**, and the draft in the box is replaced by a properly
-structured prompt: the task stated plainly, your concrete details kept word for
-word, the audience and tone and output format spelled out. You read it over,
-edit anything you like, and hit send yourself. Nothing is sent on your behalf.
+## The rings
 
-## Using it
+Each ring carries its own name and figure inside it, in the style the app
+already uses for context, green under 60%, amber from 60%, red from 85%:
 
-- **✨ Improve prompt** — rewrites the draft in the box. Hotkey `i` while the
-  band is focused.
-- **Undo** — appears after a rewrite and puts your original words back. Hotkey `u`.
-- **/improve** — the same rewrite as a slash command.
+- **5h** — the five-hour rate-limit window.
+- **7d** — the weekly window.
+- **ctx** — how full this conversation's context window is.
 
-An empty box does nothing but tell you to type something first. If the rewrite
-fails or comes back empty, your draft is left exactly as it was.
+Beside them, the prompt cache: warm with the time left and its TTL, or cold
+with the tokens the next request pays to refill it. Everything refreshes after
+each turn and on a 30-second timer so the countdowns stay honest.
 
-## Tuning it
+Run **/plan-usage** for the long form, which adds a rough estimate of what this
+session has cost. That figure is priced locally at list rates — an estimate for
+your own orientation, never your bill, and on a subscription your usage inside
+the plan is not billed in dollars at all.
 
-Both knobs are at the top of `hooks/register.tsx`:
+## The Master Prompt button
 
-- `MODEL` — `sonnet` by default. `haiku` is cheaper and faster, `opus` gives the
-  strongest rewrite.
-- `META` — the instructions the rewriter follows. Edit this to bend the house
-  style: add your brand voice, ban words you hate, change how long the rewrites
-  run.
+Type a rough thought, press **Master Prompt**, and the draft in the box is
+replaced by a prompt built out of five pieces:
 
-Each rewrite is a small model call billed to your own account.
+1. **The goal** — what you want and what it is for. "Explain photosynthesis" is
+   weak; "Explain photosynthesis for a 10th-grade biology test tomorrow, in five
+   bullet points" is the standard it aims at.
+2. **The context** — who you are, what you already know, and the limits: word
+   count, tone, reading level, deadline, rubric, brand. Anything concrete you
+   pasted in is carried across word for word and never trimmed.
+3. **The format** — bullets, a table, a 200-word paragraph, a step-by-step list,
+   code, a draft email, with a length where length matters.
+4. **An example** — a short "write it like this" sample, but only when your
+   draft gives it something real to work from. It never invents one.
+5. **Room for follow-ups** — one closing line asking Claude to state the
+   assumptions it made, so your next message can correct them.
+
+A piece with nothing real behind it is left out rather than filled with guesses,
+and the five are never printed as headings — the result reads as one natural
+request. **Undo** puts your own words back. Nothing is ever sent for you.
+
+### It does not spend your Claude usage
+
+The rewrite runs on Groq's free tier, not your Claude plan. You need a free key:
+
+1. Sign up at **console.groq.com** — free, no card.
+2. Create an API key.
+3. Put it in your environment as `GROQ_API_KEY` and restart Claude Code.
+
+Without the key the button tells you exactly this and spends nothing. The key is
+read from the environment, so it never lands in this repository or in settings.
+
+The model is `llama-3.3-70b-versatile`. `GROQ_MODEL` at the top of
+`hooks/register.tsx` also takes `llama-3.1-8b-instant` (fastest),
+`openai/gpt-oss-120b` (strongest) or `openai/gpt-oss-20b`. The instructions the
+rewriter follows are the `META` string just below it — edit that to bend it to
+your house style.
+
+### If the button looks like it does nothing
+
+Some surfaces draw their own message box, which a mod cannot read or refill. The
+button says so when it hits that, and the rewrite still lands in the transcript
+so nothing is lost. On those surfaces use the command instead, which never
+touches the message box:
+
+```
+/master-prompt blog post about our new roofing service, make it good
+```
+
+## Notes
+
+The rate-limit rings are blank until you have sent at least one message — they
+come from what the API reported on the last response — and stay blank on
+accounts with no subscription windows to report.

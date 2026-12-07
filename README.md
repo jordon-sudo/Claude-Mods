@@ -1,14 +1,20 @@
 # DubLow Claude mods
 
-Two mods for Claude Code — the CLI and the desktop app — that change what sits
-around the message box.
+One mod for Claude Code — the CLI and the desktop app — that changes the row
+above your message box.
 
-| Mod | What it does |
-| --- | --- |
-| [`master-prompt`](./master-prompt) | A **✨ Improve prompt** button above the message box. Type a rough thought, press it, and your draft is rewritten into a clear, structured prompt. An **Undo** puts your own words back. |
-| [`usage-meter`](./usage-meter) | A row of rings above the message box: your 5-hour and weekly plan usage, this chat's context window, and the prompt cache — with the time left on each. |
+**[`master-prompt`](./master-prompt)** draws a single row holding:
 
-Each mod has its own README with the detail.
+- three rings — your **5h** and **7d** plan-usage windows and this chat's
+  **ctx** context fill, each with its name and figure inside the ring;
+- the prompt cache, warm or cold, with the time or tokens left;
+- a **Master Prompt** button that rewrites whatever you have typed into a
+  properly built prompt — goal, context, format, example, room for follow-ups —
+  and an **Undo** that puts your own words back.
+
+The rewrite runs on **Groq's free tier**, so it costs nothing against your
+Claude plan. See the [mod's README](./master-prompt) for the one-time key setup
+and everything else.
 
 ## Installing
 
@@ -16,10 +22,6 @@ In a terminal session, at the prompt:
 
 ```
 /plugin install master-prompt --marketplace jordon-sudo/Claude-Mods
-```
-
-```
-/plugin install usage-meter --marketplace jordon-sudo/Claude-Mods
 ```
 
 From a shell instead:
@@ -36,7 +38,7 @@ If you set this repository to private, installing it needs a GitHub account
 that can read it and a machine that already holds a git credential for
 github.com — an SSH key, or `gh auth login` followed by `gh auth setup-git`.
 The install never prompts for one. While the repository is public, anyone with
-the link can read the code and install the mods, no credential needed.
+the link can read the code and install the mod, no credential needed.
 
 ## Licence
 

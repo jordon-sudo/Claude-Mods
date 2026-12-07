@@ -1,10 +1,8 @@
 {
   "name": "master-prompt",
-  "version": "0.1.0",
-  "description": "A button above the prompt box that rewrites your rough draft into a clearer, stronger prompt.",
-  "types": "./types/index.d.ts",
-  "author": {
-    "name": "DubLow Digital"
-  },
-  "license": "MIT"
+  "version": "0.2.0",
+  "description": "One row above the message box: plan-usage rings, the context window, the prompt cache, and a Master Prompt button that rewrites your draft through a free Groq model.",
+  "author": { "name": "DubLow Digital" },
+  "license": "MIT",
+  "types": "./types/index.d.ts"
 }
