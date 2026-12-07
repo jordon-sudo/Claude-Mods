@@ -32,23 +32,23 @@ fills. The button's letters run a rainbow when you hover.
 
 ## How the button works
 
-It depends on where you run Claude Code, and not by choice — the Claude
-desktop app draws its own message box, and the engine refuses any mod that
-tries to write it (`no_composer`). So the mod asks the box once, at session
-start, and takes whichever path that surface allows.
+Press it and it looks in your message box. What happens next is decided by
+what it finds there, not by any guess about where you are running.
 
-**In a terminal — the box is rewritten in place.**
-Type a rough prompt, press **✦ Enhance Prompt**, and the better version
-replaces it in the box. Read it, edit it, send it when you want. A **Revert**
-button appears beside it to put your own words back.
+**If it can read your draft — the box is rewritten in place.**
+That is a terminal. The better version replaces what you typed. Read it, edit
+it, send it when you want; a **Revert** button appears beside it to put your
+own words back.
 
-**In the Claude desktop app — press Enter and get it back to paste.**
-Press the button once to arm it (the letters light up). Then type and hit
-Enter: **nothing is sent**. The draft is rewritten, the send is dropped, the
-better prompt is shown and placed on your clipboard. Paste it, edit it, send
-it — that send goes through untouched. No usage is spent on the dropped turn.
+**If it cannot — the button arms instead, and says so.**
+That is the Claude desktop app, which draws its own message box and shows a
+mod nothing in it (the engine's own `no_composer`). The letters light up, and
+from then on: type, press Enter, and **nothing is sent**. The draft is
+rewritten, the send is dropped, and the better prompt is shown and placed on
+your clipboard. Paste it, edit it, send it — that send goes through untouched.
+No usage is spent on the dropped turn.
 
-Press the button again to disarm it and send as you type.
+Press the button again, with the box empty, to disarm it.
 
 ## Commands
 

@@ -16,7 +16,6 @@ const before = atom(
   { plugin: 'master-prompt', key: 'before' } as const,
   null as string | null,
 )
-const canFill = atom({ plugin: 'master-prompt', key: 'canFill' } as const, false)
 const pass = atom({ plugin: 'master-prompt', key: 'pass' } as const, false)
 
 /** The toggle outlives the session, so it is kept in the store as well. */
@@ -202,12 +201,6 @@ const toggle = async ($: EngineInterface) => {
  * composer and answers `no_composer`, which is what sends that surface down
  * the Enter-intercept path instead.
  */
-const probe = async ($: EngineInterface) => {
-  const tried = await $.prompt.fill({ text: '', mode: 'append' })
-
-  await update($, canFill, () => tried.isFilled)
-}
-
 /**
  * The in-place rewrite, as a terminal can do it: read the box, rewrite it,
  * put it back. The draft it was written for has to still be the one in the
@@ -215,15 +208,8 @@ const probe = async ($: EngineInterface) => {
  *
  * Borrowed from Taha-Aalam/prompt-enhancer (MIT), which does the same dance.
  */
-const enhance = async ($: EngineInterface) => {
-  const box = await $.prompt.read()
+const enhance = async ($: EngineInterface, box: { text: string }) => {
   const draft = box.text.trim()
-
-  if (draft === '') {
-    $.ui.status('Nothing in the box to enhance yet.')
-
-    return
-  }
 
   $.ui.status('Enhancing your prompt…')
   const out = await fix($, draft)
@@ -245,12 +231,8 @@ const enhance = async ($: EngineInterface) => {
   const filled = await $.prompt.fill({ text: out.text, mode: 'replace' })
 
   if (!filled.isFilled) {
-    // The surface said no after all: fall back to the Enter-intercept path.
-    if (filled.refusal === 'no_composer') {
-      await update($, canFill, () => false)
-    }
-
-    $.ui.status('The message box would not take the rewrite.')
+    // The box would not take it after all, so arm the Enter path instead.
+    await arm($, 'The message box would not take the rewrite.')
 
     return
   }
@@ -276,14 +258,47 @@ const revert = async ($: EngineInterface) => {
 }
 
 /** What the button does, which is not the same thing on every surface. */
+/**
+ * Turns the Enter path on and says why, for a box that will not be read or
+ * written. Already on, it only says so — pressing twice must not turn it off
+ * by accident when the point of the press was to enhance.
+ */
+const arm = async ($: EngineInterface, why: string) => {
+  if (!(await read($, isOn))) {
+    await update($, isOn, () => true)
+    await $.store.set(KEPT, true)
+  }
+
+  $.ui.status(
+    `${why} Enhance Prompt is armed instead: type your prompt and press Enter, and it comes back rewritten.`,
+  )
+}
+
+/**
+ * What the button does, decided by the box rather than by a guess about the
+ * surface.
+ *
+ * An empty read means one of two things a mod cannot tell apart: an empty
+ * box, or a box the surface will not show it — the Claude desktop app draws
+ * its own composer and answers nothing. Either way "nothing to enhance" is a
+ * dead end, so an unreadable box arms the Enter path instead.
+ */
 const press = async ($: EngineInterface) => {
-  if (await read($, canFill)) {
-    await enhance($)
+  const box = await $.prompt.read()
+
+  if (box.text.trim() !== '') {
+    await enhance($, box)
 
     return
   }
 
-  await toggle($)
+  if (await read($, isOn)) {
+    await toggle($)
+
+    return
+  }
+
+  await arm($, 'This app keeps its message box to itself.')
 }
 
 // --------------------------------------------------------- the figures
@@ -397,7 +412,6 @@ export const register: Register = on => {
     })
     const kept = await $.store.get(KEPT)
     await update($, isOn, () => kept === true)
-    await probe($)
     await refresh($)
 
     // The windows and the cache run down on their own, so redraw on a timer.
@@ -468,7 +482,6 @@ export const register: Register = on => {
     const isPlain = e.command === undefined && e.isMeta !== true
 
     if (
-      (await read($, canFill)) ||
       !(await read($, isOn)) ||
       draft === '' ||
       !isMine ||
@@ -508,16 +521,15 @@ export const register: Register = on => {
     }
 
     await read($, tick)
-    const [usage, busy, armed, inPlace, was] = await Promise.all([
+    const [usage, busy, armed, was] = await Promise.all([
       read($, latest),
       read($, isBusy),
       read($, isOn),
-      read($, canFill),
       read($, before),
     ])
-    // In a terminal the button is an action, so it always reads as live; on
-    // the desktop it is a switch, and it reads live only while it is on.
-    const live = inPlace || armed
+    // Lit while the Enter path is armed, and while a rewrite of yours is
+    // sitting in the box waiting to be sent or reverted.
+    const live = armed || was !== null
     const now = await $.clock.now()
     const cells = [
       { key: 'five', label: '5h', reading: usage?.fiveHour ?? NONE },
@@ -574,7 +586,7 @@ export const register: Register = on => {
                   </Text>
                 ))}
               </Button>
-              {inPlace && was !== null && (
+              {was !== null && (
                 <Button
                   key="revert"
                   label="Revert"
@@ -630,7 +642,7 @@ export const register: Register = on => {
                 </Text>
               ))}
             </Button>
-            {inPlace && was !== null && (
+            {was !== null && (
               <Button
                 key="revert"
                 label="Revert"

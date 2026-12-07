@@ -8,8 +8,6 @@ declare module 'claude-code' {
       isOn: boolean
       /** The draft as it was before the last in-place rewrite, for Revert. */
       before: string | null
-      /** Whether this surface lets a mod write the message box. */
-      canFill: boolean
       /** One-shot: let the next send through untouched, after a rewrite. */
       pass: boolean
     }

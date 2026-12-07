@@ -47,7 +47,7 @@ const WRITABLE = (on: any, ownFill = false) => {
 }
 
 /** A session on the Claude desktop app, which draws its own composer. */
-const OWN_COMPOSER = (on: any) => {
+const OWN_COMPOSER_SESSION = (on: any) => {
   on('command.register', (_: any, e: any) => ({ value: { command: e.name } }))
   on('clock.now', () => ({ value: NOW }))
   on('session.usage', () => ({ value: READING }))
@@ -58,7 +58,7 @@ const OWN_COMPOSER = (on: any) => {
 }
 
 test('rings and the Enhance Prompt button share one row', async ($, on) => {
-  OWN_COMPOSER(on)
+  OWN_COMPOSER_SESSION(on)
   on('store.get', () => ({ value: false }))
 
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
@@ -124,7 +124,7 @@ test('in a terminal the button rewrites the box in place', async ($, on) => {
 test('on the desktop, Enter is rewritten and the send is dropped', async ($, on) => {
   let copied = ''
 
-  OWN_COMPOSER(on)
+  OWN_COMPOSER_SESSION(on)
   on('store.get', () => ({ value: true }))
   on('env.get', () => ({ value: 'gsk_testkey' }))
   on('ui.copy', (_, e: any) => {
@@ -147,7 +147,7 @@ test('on the desktop, Enter is rewritten and the send is dropped', async ($, on)
 test('the send straight after a rewrite goes through untouched', async ($, on) => {
   let fetches = 0
 
-  OWN_COMPOSER(on)
+  OWN_COMPOSER_SESSION(on)
   on('store.get', () => ({ value: true }))
   on('env.get', () => ({ value: 'gsk_testkey' }))
   on('ui.copy', () => ({ value: { isCopied: true } }))
@@ -169,7 +169,7 @@ test('the send straight after a rewrite goes through untouched', async ($, on) =
 test('with the toggle off, your words go through untouched', async ($, on) => {
   let fetches = 0
 
-  OWN_COMPOSER(on)
+  OWN_COMPOSER_SESSION(on)
   on('store.get', () => ({ value: false }))
   on('http.fetch', () => {
     fetches += 1
@@ -185,7 +185,7 @@ test('with the toggle off, your words go through untouched', async ($, on) => {
 })
 
 test('a failed rewrite never swallows the turn', async ($, on) => {
-  OWN_COMPOSER(on)
+  OWN_COMPOSER_SESSION(on)
   on('store.get', () => ({ value: true }))
   on('env.get', () => ({ value: undefined }))
 
@@ -197,7 +197,7 @@ test('a failed rewrite never swallows the turn', async ($, on) => {
 })
 
 test('a rate-limited Groq says so plainly and sends your words', async ($, on) => {
-  OWN_COMPOSER(on)
+  OWN_COMPOSER_SESSION(on)
   on('store.get', () => ({ value: true }))
   on('env.get', () => ({ value: 'gsk_testkey' }))
   on('http.fetch', () => ({
@@ -211,7 +211,7 @@ test('a rate-limited Groq says so plainly and sends your words', async ($, on) =
 })
 
 test('/master-prompt with text needs no message box at all', async ($, on) => {
-  OWN_COMPOSER(on)
+  OWN_COMPOSER_SESSION(on)
   on('store.get', () => ({ value: false }))
   on('env.get', () => ({ value: 'gsk_testkey' }))
   on('http.fetch', () => ({
@@ -224,4 +224,57 @@ test('/master-prompt with text needs no message box at all', async ($, on) => {
   })
 
   expect(out.text).toBe(REWRITE)
+})
+
+test('a desktop press arms the Enter path, it never dead-ends', async ($, on) => {
+  let kept: unknown
+  let said = ''
+
+  OWN_COMPOSER_SESSION(on)
+  on('store.get', () => ({ value: false }))
+  on('store.set', (_: any, e: any) => {
+    kept = e.value
+
+    return { value: undefined }
+  })
+  // The app's own box: a read shows a mod nothing, whatever is typed in it.
+  on('prompt.read', () => ({ value: { text: '', cursor: 0 } }))
+  on('ui.status', (_: any, e: any) => {
+    said = String(e?.text ?? e)
+
+    return { value: undefined }
+  })
+
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
+  await ui.press({ key: 'master' })
+
+  // Armed and remembered, rather than "nothing in the box to enhance".
+  expect(kept).toBe(true)
+  expect(said).not.toContain('Nothing in the box')
+  await ui.unmount()
+})
+
+test('a terminal press is unaffected by that fallback', async ($, on) => {
+  let box = 'blog post, make it good'
+
+  WRITABLE(on, true)
+  on('store.set', () => ({ value: undefined }))
+  on('env.get', () => ({ value: 'gsk_testkey' }))
+  on('http.fetch', () => ({
+    value: { status: 200, ok: true, headers: {}, text: groqSaid(REWRITE) },
+  }))
+  on('prompt.read', () => ({ value: { text: box, cursor: box.length } }))
+  on('prompt.fill', (_: any, e: any) => {
+    box = e.text
+
+    return { isFilled: true, text: box, cursor: box.length } as any
+  })
+
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  await ui.press({ key: 'master' })
+
+  expect(box).toBe(REWRITE)
+  await ui.unmount()
 })
