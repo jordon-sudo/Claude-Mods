@@ -121,6 +121,48 @@ test('the button rewrites through Groq, not through your Claude plan', async ($,
   await ui.unmount()
 })
 
+test('it still fixes the box when $.prompt.read() sees nothing', async ($, on) => {
+  let filled = ''
+
+  on('command.register', (_, e) => ({ value: { command: e.name } }))
+  on('clock.now', () => ({ value: NOW }))
+  on('session.usage', () => ({ value: READING }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('env.get', () => ({ value: 'gsk_testkey' }))
+  // A surface that draws its own box: the read comes back empty...
+  on('prompt.read', () => ({ value: { text: '', cursor: 0 } }))
+  // ...but the person's typing still passes through prompt.edit.
+  on('prompt.edit', (_, e) => ({ text: e.text, cursor: e.cursor }))
+  on('http.fetch', () => ({
+    value: { status: 200, ok: true, headers: {}, text: groqSaid(REWRITE) },
+  }))
+  on('prompt.fill', (_, e) => {
+    filled = e.text
+
+    return { isFilled: true, text: e.text, cursor: e.text.length }
+  })
+
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  // The kit raises the event, though its own typings do not list `edit`.
+  const raise = $.prompt as unknown as {
+    edit: (input: Record<string, unknown>) => Promise<unknown>
+  }
+  await raise.edit({
+    text: 'blog post, make it good',
+    cursor: 23,
+    start: 23,
+    end: 23,
+    inputText: '',
+    origin: { kind: 'key' },
+  })
+
+  const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
+  await ui.press({ key: 'master' })
+
+  expect(filled).toBe(REWRITE)
+  await ui.unmount()
+})
+
 test('a missing key says where to get one, and spends nothing', async ($, on) => {
   let fetches = 0
 

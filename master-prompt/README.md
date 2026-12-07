@@ -25,8 +25,8 @@ the plan is not billed in dollars at all.
 
 ## The Master Prompt button
 
-The button is a bordered pill with an orange sparkle chip and its label running
-a colour a letter through a repeating rainbow; hovering underlines it.
+The button carries an orange sparkle and runs a colour a letter through a
+repeating rainbow; hovering underlines it. It takes no keyboard shortcut.
 
 Type a rough thought, press it, and the draft in the box is replaced by a
 prompt built out of five pieces:
@@ -65,12 +65,16 @@ The model is `llama-3.3-70b-versatile`. `GROQ_MODEL` at the top of
 rewriter follows are the `META` string just below it — edit that to bend it to
 your house style.
 
-### If the button looks like it does nothing
+### Reading your message box
 
-Some surfaces draw their own message box, which a mod cannot read or refill. The
-button says so when it hits that, and the rewrite still lands in the transcript
-so nothing is lost. On those surfaces use the command instead, which never
-touches the message box:
+Some surfaces draw their own message box, and `$.prompt.read()` comes back empty
+there however much you have typed. The mod also follows `prompt.edit` and
+`prompt.change`, so it keeps the draft as you type and uses that when the read
+sees nothing — the button works on your typed text either way.
+
+If a surface takes neither route, the button says so instead of failing
+quietly, and the rewrite still lands in the transcript so nothing is lost. The
+command is the other way in, and never touches the message box at all:
 
 ```
 /master-prompt blog post about our new roofing service, make it good

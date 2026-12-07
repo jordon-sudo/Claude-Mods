@@ -142,20 +142,21 @@ const rewrite = async (
     : { text }
 }
 
-const improve = async ($: EngineInterface): Promise<string> => {
+const improve = async (
+  $: EngineInterface,
+  fallback: string,
+): Promise<string> => {
   if (await read($, isBusy)) {
     return 'A rewrite is already running.'
   }
 
   const box = await $.prompt.read()
-  const draft = box.text.trim()
+  const draft = (box.text.trim() === '' ? fallback : box.text).trim()
 
   if (draft === '') {
-    $.ui.toast(
-      'Nothing to improve. Type a rough prompt first, or run /master-prompt <your text>.',
-    )
+    $.ui.toast('Nothing to improve: type a rough prompt first.')
 
-    return 'The message box read as empty. Some surfaces draw their own composer, which a mod cannot read: use /master-prompt <your text> there.'
+    return 'The message box read as empty.'
   }
 
   await update($, isBusy, () => true)
@@ -267,7 +268,6 @@ const cacheLine = (cache: Cache | null, now: number): string => {
 
 const HOVER = 'master-prompt'
 const SPARK = '#ff9f45'
-const EDGE = '#3a3a42'
 
 const report = (usage: Usage | null, now: number): string => {
   if (usage === null) {
@@ -301,6 +301,9 @@ const report = (usage: Usage | null, now: number): string => {
 
 export const register: Register = on => {
   let timer: Timer | undefined
+  // Some surfaces draw their own message box, and $.prompt.read() comes back
+  // empty there. Edits still pass through these hooks, so keep the last draft.
+  let seen = ''
 
   on('session.start', async ($, e, next) => {
     await $.command.register({
@@ -341,7 +344,7 @@ export const register: Register = on => {
     const typed = e.args.trim()
 
     if (typed === '') {
-      return { text: await improve($) }
+      return { text: await improve($, seen) }
     }
 
     const out = await rewrite($, typed)
@@ -355,7 +358,23 @@ export const register: Register = on => {
 
   // A fresh draft means the old original is no longer the thing to restore.
   on('prompt.submit', async ($, e, next) => {
+    seen = ''
     await update($, original, () => null)
+
+    return next(e)
+  }).catch(($, e, next) => next(e))
+
+  // Every keystroke and paste the editor took.
+  on('prompt.edit', async ($, e, next) => {
+    const box = await next(e)
+    seen = box.text
+
+    return box
+  }).catch(($, e, next) => next(e))
+
+  // A recall, a clear, or another plugin's fill.
+  on('prompt.change', ($, e, next) => {
+    seen = e.text
 
     return next(e)
   }).catch(($, e, next) => next(e))
@@ -408,32 +427,24 @@ export const register: Register = on => {
           ) : (
             <Button
               key="master"
-              hotkey="m"
               label={LABEL}
               hover={{ scope: HOVER }}
-              onPress={() => void improve($)}
+              onPress={() => void improve($, seen)}
             >
-              <Box
-                alignItems="center"
-                borderStyle="round"
-                borderColor={EDGE}
-                paddingX={1}
-              >
-                <Text color={SPARK}>{SPARKLE} </Text>
-                {[...LABEL].map((ch, i) => (
-                  <Text
-                    bold
-                    color={sweep(i)}
-                    hover={{ scope: HOVER, color: sweep(i), underline: true }}
-                  >
-                    {ch}
-                  </Text>
-                ))}
-              </Box>
+              <Text color={SPARK}>{SPARKLE} </Text>
+              {[...LABEL].map((ch, i) => (
+                <Text
+                  bold
+                  color={sweep(i)}
+                  hover={{ scope: HOVER, color: sweep(i), underline: true }}
+                >
+                  {ch}
+                </Text>
+              ))}
             </Button>
           )}
           {!busy && was !== null && (
-            <Button key="undo" hotkey="u" label="Undo" onPress={() => undo($)} />
+            <Button key="undo" label="Undo" onPress={() => undo($)} />
           )}
         </Box>
       )
@@ -461,10 +472,9 @@ export const register: Register = on => {
         ) : (
           <Button
             key="master"
-            hotkey="m"
             label={LABEL}
             hover={{ scope: HOVER }}
-            onPress={() => void improve($)}
+            onPress={() => void improve($, seen)}
           >
             <Text color={SPARK}>{SPARKLE} </Text>
             {[...LABEL].map((ch, i) => (
@@ -479,7 +489,7 @@ export const register: Register = on => {
           </Button>
         )}
         {!busy && was !== null && (
-          <Button key="undo" hotkey="u" label="Undo" onPress={() => undo($)} />
+          <Button key="undo" label="Undo" onPress={() => undo($)} />
         )}
       </Box>
     )
