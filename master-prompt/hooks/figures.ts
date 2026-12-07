@@ -80,7 +80,7 @@ export const RAINBOW = [
   '#8b7bff',
 ]
 
-export const LABEL = 'Master Prompt'
+export const LABEL = 'Enhance Prompt'
 
 /** The four-pointed sparkle that sits in the button's chip. */
 export const SPARKLE = '\u2726'

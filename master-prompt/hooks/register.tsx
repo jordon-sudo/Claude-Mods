@@ -11,10 +11,16 @@ const latest = atom({ plugin: 'master-prompt', key: 'latest' } as const, null, {
 })
 const tick = atom({ plugin: 'master-prompt', key: 'tick' } as const, 0)
 const isBusy = atom({ plugin: 'master-prompt', key: 'isBusy' } as const, false)
-const original = atom(
-  { plugin: 'master-prompt', key: 'original' } as const,
-  null,
+const isOn = atom({ plugin: 'master-prompt', key: 'isOn' } as const, false)
+const before = atom(
+  { plugin: 'master-prompt', key: 'before' } as const,
+  null as string | null,
 )
+const canFill = atom({ plugin: 'master-prompt', key: 'canFill' } as const, false)
+const pass = atom({ plugin: 'master-prompt', key: 'pass' } as const, false)
+
+/** The toggle outlives the session, so it is kept in the store as well. */
+const KEPT = 'isOn'
 
 // ------------------------------------------------------- the rewriter
 
@@ -46,11 +52,25 @@ Build every rewrite out of these five pieces, in this order. Include a piece onl
 
 5. ROOM FOR FOLLOW-UPS. Close with one short line that makes the next turn easy: ask Claude to state any assumption it had to make, or to ask first where a needed detail is missing. One line, never a paragraph.
 
+Put what matters most in the opening third. Whatever the answer would be wrong without - the real task, the hard limit, the thing not to touch - goes near the top, where attention is strongest. Nothing load-bearing waits until the end.
+
+Use the strongest word the draft supports: MUST over should, NEVER over avoid, EXACTLY over roughly. Every sentence has to earn its place; cut any that would not change the answer.
+
+Fix these in silence as you rewrite, where the draft shows them:
+- A vague verb ("help with", "look at", "fix") becomes a precise operation.
+- No way to tell success becomes one plain pass-or-fail line of what done looks like.
+- A feeling about the problem ("it's totally broken") becomes the specific fault behind it.
+- A vague adjective ("professional", "clean", "better") becomes something measurable - a length, a tone named, a rule.
+- No stated shape for the answer becomes an explicit format.
+- A question about facts, sources or numbers gains one grounding line: use only what you are confident is accurate, say so where you are unsure, and invent no citations or figures.
+- A job for a coding agent gains the files it may touch, the ones it must not, and when to stop and ask.
+- An API key, token, password or connection string in the draft is REMOVED and replaced with a generic placeholder. Never carry a secret into the rewrite.
+
 Hold to this:
 - Never answer the draft or do the task. You only rewrite the request.
 - Never invent facts, requirements, numbers or context the draft does not contain or clearly imply. A piece with nothing real behind it is left out, not filled with guesses.
 - Do not label the five pieces in what you write. They are how you build the prompt, not headings the person sees. The result reads as one natural request.
-- Keep it proportional. A one-line ask becomes a tight few lines, not an essay. No padding, no "You are an expert..." framing, no "think step by step" filler.
+- Keep it proportional. A one-line ask becomes a tight few lines, not an essay. No padding, no "You are an expert..." framing, no "think step by step" filler, and never ask Claude to show hidden reasoning.
 - Keep the person's own voice and their domain words.
 - Address Claude in the second person: "Write...", "Review...", "Draft...".
 - Plain prose and short bullets. No markdown headings.`
@@ -109,6 +129,8 @@ const rewrite = async (
 
   const answer = await $.http.fetch(GROQ_URL, {
     method: 'POST',
+    // Your send must not hang on a slow Groq.
+    timeoutMs: 20_000,
     headers: {
       authorization: `Bearer ${key.trim()}`,
       'content-type': 'application/json',
@@ -142,64 +164,126 @@ const rewrite = async (
     : { text }
 }
 
-const improve = async (
+/** Rewrites what is being sent, or explains why it could not. */
+const fix = async (
   $: EngineInterface,
-  fallback: string,
-): Promise<string> => {
+  draft: string,
+): Promise<{ text: string } | { error: string }> => {
   if (await read($, isBusy)) {
-    return 'A rewrite is already running.'
-  }
-
-  const box = await $.prompt.read()
-  const draft = (box.text.trim() === '' ? fallback : box.text).trim()
-
-  if (draft === '') {
-    $.ui.toast('Nothing to improve: type a rough prompt first.')
-
-    return 'The message box read as empty.'
+    return { error: 'A rewrite is already running.' }
   }
 
   await update($, isBusy, () => true)
 
   try {
-    const out = await rewrite($, draft)
-
-    if ('error' in out) {
-      $.ui.toast(out.error)
-
-      return out.error
-    }
-
-    const filled = await $.prompt.fill({ text: out.text, mode: 'replace' })
-
-    if (!filled.isFilled) {
-      // Recoverable either way: the rewrite goes to the transcript.
-      $.ui.log(`Master Prompt rewrote your draft as:\n\n${out.text}`)
-      $.ui.toast(
-        `The message box would not take it (${filled.refusal ?? 'unknown'}); the rewrite is in the transcript.`,
-      )
-
-      return out.text
-    }
-
-    await update($, original, () => draft)
-
-    return 'Prompt improved. Read it over, then send.'
+    return await rewrite($, draft)
   } finally {
     await update($, isBusy, () => false)
   }
 }
 
-const undo = async ($: EngineInterface) => {
-  const was = await read($, original)
+const toggle = async ($: EngineInterface) => {
+  const next = !(await read($, isOn))
+
+  await update($, isOn, () => next)
+  await $.store.set(KEPT, next)
+  $.ui.toast(
+    next
+      ? 'Enhance Prompt is on: press Enter and your draft comes back rewritten.'
+      : 'Enhance Prompt is off: what you send goes as typed.',
+  )
+}
+
+/**
+ * Whether this surface lets a mod write the message box.
+ *
+ * An empty append changes no draft, so it is a free question to ask: a box
+ * that takes it will take a rewrite. The Claude desktop app draws its own
+ * composer and answers `no_composer`, which is what sends that surface down
+ * the Enter-intercept path instead.
+ */
+const probe = async ($: EngineInterface) => {
+  const tried = await $.prompt.fill({ text: '', mode: 'append' })
+
+  await update($, canFill, () => tried.isFilled)
+}
+
+/**
+ * The in-place rewrite, as a terminal can do it: read the box, rewrite it,
+ * put it back. The draft it was written for has to still be the one in the
+ * box, or the person has moved on and the rewrite is dropped.
+ *
+ * Borrowed from Taha-Aalam/prompt-enhancer (MIT), which does the same dance.
+ */
+const enhance = async ($: EngineInterface) => {
+  const box = await $.prompt.read()
+  const draft = box.text.trim()
+
+  if (draft === '') {
+    $.ui.status('Nothing in the box to enhance yet.')
+
+    return
+  }
+
+  $.ui.status('Enhancing your prompt…')
+  const out = await fix($, draft)
+
+  if ('error' in out) {
+    $.ui.status(out.error)
+
+    return
+  }
+
+  const now = await $.prompt.read()
+
+  if (now.text !== box.text) {
+    $.ui.status('The draft changed while it was being rewritten; nothing replaced.')
+
+    return
+  }
+
+  const filled = await $.prompt.fill({ text: out.text, mode: 'replace' })
+
+  if (!filled.isFilled) {
+    // The surface said no after all: fall back to the Enter-intercept path.
+    if (filled.refusal === 'no_composer') {
+      await update($, canFill, () => false)
+    }
+
+    $.ui.status('The message box would not take the rewrite.')
+
+    return
+  }
+
+  await update($, before, () => box.text)
+  $.ui.status('Rewritten. Edit it or send it; Revert puts your words back.')
+}
+
+/** Puts the draft back as it was before the last rewrite. */
+const revert = async ($: EngineInterface) => {
+  const was = await read($, before)
 
   if (was === null) {
     return
   }
 
-  await $.prompt.fill({ text: was, mode: 'replace' })
-  await update($, original, () => null)
-  $.ui.toast('Your original draft is back.')
+  const filled = await $.prompt.fill({ text: was, mode: 'replace' })
+
+  if (filled.isFilled) {
+    await update($, before, () => null)
+    $.ui.status('Your original draft is back.')
+  }
+}
+
+/** What the button does, which is not the same thing on every surface. */
+const press = async ($: EngineInterface) => {
+  if (await read($, canFill)) {
+    await enhance($)
+
+    return
+  }
+
+  await toggle($)
 }
 
 // --------------------------------------------------------- the figures
@@ -301,9 +385,6 @@ const report = (usage: Usage | null, now: number): string => {
 
 export const register: Register = on => {
   let timer: Timer | undefined
-  // Some surfaces draw their own message box, and $.prompt.read() comes back
-  // empty there. Edits still pass through these hooks, so keep the last draft.
-  let seen = ''
 
   on('session.start', async ($, e, next) => {
     await $.command.register({
@@ -314,6 +395,9 @@ export const register: Register = on => {
       name: 'plan-usage',
       description: 'Show the 5-hour, weekly, context and prompt-cache figures',
     })
+    const kept = await $.store.get(KEPT)
+    await update($, isOn, () => kept === true)
+    await probe($)
     await refresh($)
 
     // The windows and the cache run down on their own, so redraw on a timer.
@@ -344,10 +428,16 @@ export const register: Register = on => {
     const typed = e.args.trim()
 
     if (typed === '') {
-      return { text: await improve($, seen) }
+      await toggle($)
+
+      return {
+        text: (await read($, isOn))
+          ? 'Master Prompt is on. What you send is rewritten before Claude sees it.'
+          : 'Master Prompt is off.',
+      }
     }
 
-    const out = await rewrite($, typed)
+    const out = await fix($, typed)
 
     return { text: 'error' in out ? out.error : out.text }
   }).catch(() => ({ text: 'The rewrite could not be run just now.' }))
@@ -356,27 +446,60 @@ export const register: Register = on => {
     text: report(await read($, latest), await $.clock.now()),
   })).catch(() => ({ text: 'The usage figures could not be read just now.' }))
 
-  // A fresh draft means the old original is no longer the thing to restore.
+  /**
+   * The desktop path, where no mod may touch the message box.
+   *
+   * Pressing Enter is the one moment the app's own composer reaches the
+   * engine, so that is where the rewrite happens — and the send is dropped
+   * rather than passed on, so you read and edit the better prompt before
+   * Claude is ever asked. The rewrite goes on the clipboard to paste back.
+   * Nothing is spent on the dropped turn.
+   */
   on('prompt.submit', async ($, e, next) => {
-    seen = ''
-    await update($, original, () => null)
+    // The send right after a rewrite is the rewritten one: let it through.
+    if (await read($, pass)) {
+      await update($, pass, () => false)
 
-    return next(e)
-  }).catch(($, e, next) => next(e))
+      return next(e)
+    }
 
-  // Every keystroke and paste the editor took.
-  on('prompt.edit', async ($, e, next) => {
-    const box = await next(e)
-    seen = box.text
+    const draft = e.text.trim()
+    const isMine = e.origin?.kind !== 'plugin'
+    const isPlain = e.command === undefined && e.isMeta !== true
 
-    return box
-  }).catch(($, e, next) => next(e))
+    if (
+      (await read($, canFill)) ||
+      !(await read($, isOn)) ||
+      draft === '' ||
+      !isMine ||
+      !isPlain
+    ) {
+      return next(e)
+    }
 
-  // A recall, a clear, or another plugin's fill.
-  on('prompt.change', ($, e, next) => {
-    seen = e.text
+    const out = await fix($, draft)
 
-    return next(e)
+    if ('error' in out) {
+      // Never swallow the turn over a failed rewrite: send your own words.
+      $.ui.log(`Enhance Prompt could not rewrite: ${out.error}`)
+
+      return next(e)
+    }
+
+    await update($, pass, () => true)
+    // No `surface` here: a submit carries none, and left out the copy goes to
+    // the session's first surface, which is the one the person is typing in.
+    const copied = await $.ui.copy({ text: out.text })
+
+    return {
+      drop: [
+        copied.isCopied
+          ? 'Enhanced — nothing was sent. It is on your clipboard: paste it, edit it, then send.'
+          : 'Enhanced — nothing was sent. Copy it from below, edit it, then send.',
+        '',
+        out.text,
+      ].join('\n'),
+    }
   }).catch(($, e, next) => next(e))
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
@@ -385,11 +508,16 @@ export const register: Register = on => {
     }
 
     await read($, tick)
-    const [usage, busy, was] = await Promise.all([
+    const [usage, busy, armed, inPlace, was] = await Promise.all([
       read($, latest),
       read($, isBusy),
-      read($, original),
+      read($, isOn),
+      read($, canFill),
+      read($, before),
     ])
+    // In a terminal the button is an action, so it always reads as live; on
+    // the desktop it is a switch, and it reads live only while it is on.
+    const live = inPlace || armed
     const now = await $.clock.now()
     const cells = [
       { key: 'five', label: '5h', reading: usage?.fiveHour ?? NONE },
@@ -425,26 +553,37 @@ export const register: Register = on => {
           {busy ? (
             <Text dimColor>Rewriting…</Text>
           ) : (
-            <Button
-              key="master"
-              label={LABEL}
-              hover={{ scope: HOVER }}
-              onPress={() => void improve($, seen)}
-            >
-              <Text color={SPARK}>{SPARKLE} </Text>
-              {[...LABEL].map((ch, i) => (
-                <Text
-                  bold
-                  color={sweep(i)}
-                  hover={{ scope: HOVER, color: sweep(i), underline: true }}
-                >
-                  {ch}
+            <Box>
+              <Button
+                key="master"
+                label={LABEL}
+                hover={{ scope: HOVER }}
+                onPress={() => void press($)}
+              >
+                <Text color={live ? SPARK : undefined} dimColor={!live}>
+                  {SPARKLE}{' '}
                 </Text>
-              ))}
-            </Button>
-          )}
-          {!busy && was !== null && (
-            <Button key="undo" label="Undo" onPress={() => undo($)} />
+                {[...LABEL].map((ch, i) => (
+                  <Text
+                    bold={live}
+                    dimColor={!live}
+                    color={live ? sweep(i) : undefined}
+                    hover={{ scope: HOVER, color: sweep(i), underline: true }}
+                  >
+                    {ch}
+                  </Text>
+                ))}
+              </Button>
+              {inPlace && was !== null && (
+                <Button
+                  key="revert"
+                  label="Revert"
+                  onPress={() => void revert($)}
+                >
+                  <Text dimColor>{'  Revert'}</Text>
+                </Button>
+              )}
+            </Box>
           )}
         </Box>
       )
@@ -470,26 +609,37 @@ export const register: Register = on => {
         {busy ? (
           <Text dimColor>Rewriting…</Text>
         ) : (
-          <Button
-            key="master"
-            label={LABEL}
-            hover={{ scope: HOVER }}
-            onPress={() => void improve($, seen)}
-          >
-            <Text color={SPARK}>{SPARKLE} </Text>
-            {[...LABEL].map((ch, i) => (
-              <Text
-                bold
-                color={sweep(i)}
-                hover={{ scope: HOVER, color: sweep(i), underline: true }}
-              >
-                {ch}
+          <Box>
+            <Button
+              key="master"
+              label={LABEL}
+              hover={{ scope: HOVER }}
+              onPress={() => void press($)}
+            >
+              <Text color={live ? SPARK : undefined} dimColor={!live}>
+                {SPARKLE}{' '}
               </Text>
-            ))}
-          </Button>
-        )}
-        {!busy && was !== null && (
-          <Button key="undo" label="Undo" onPress={() => undo($)} />
+              {[...LABEL].map((ch, i) => (
+                <Text
+                  bold={live}
+                  dimColor={!live}
+                  color={live ? sweep(i) : undefined}
+                  hover={{ scope: HOVER, color: sweep(i), underline: true }}
+                >
+                  {ch}
+                </Text>
+              ))}
+            </Button>
+            {inPlace && was !== null && (
+              <Button
+                key="revert"
+                label="Revert"
+                onPress={() => void revert($)}
+              >
+                <Text dimColor>{'  Revert'}</Text>
+              </Button>
+            )}
+          </Box>
         )}
       </Box>
     )

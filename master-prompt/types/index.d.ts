@@ -1,18 +1,30 @@
-/** One rate-limit window, as the account last reported it. */
+declare module 'claude-code' {
+  interface PluginState {
+    'master-prompt': {
+      latest: Shaped<Usage | null>
+      tick: number
+      isBusy: boolean
+      /** Desktop only: whether Enter is intercepted and rewritten. */
+      isOn: boolean
+      /** The draft as it was before the last in-place rewrite, for Revert. */
+      before: string | null
+      /** Whether this surface lets a mod write the message box. */
+      canFill: boolean
+      /** One-shot: let the next send through untouched, after a rewrite. */
+      pass: boolean
+    }
+  }
+}
+
 export type Reading = {
-  /** 0 to 100, or null before the account has reported this window. */
   percent: number | null
-  /** ISO 8601 timestamp the window resets at, or null. */
   resetsAt: string | null
 }
 
-/** The main conversation's prompt cache. */
 export type Cache = {
   isWarm: boolean
-  /** Epoch milliseconds the cache goes cold at, or null. */
   expiresAt: number | null
   ttl: '5m' | '1h' | null
-  /** Tokens the next request pays to cache again while cold. */
   recacheTokens: number | null
 }
 
@@ -25,17 +37,5 @@ export type Usage = {
     window: number | null
   }
   cache: Cache | null
-  /** A local estimate of this session's spend in USD, never the bill. */
   usd: number | null
-}
-
-declare module 'claude-code' {
-  interface PluginState {
-    'master-prompt': {
-      latest: Shaped<Usage | null>
-      tick: number
-      isBusy: boolean
-      original: string | null
-    }
-  }
 }
