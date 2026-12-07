@@ -15,27 +15,28 @@ Each mod has its own README with the detail.
 In a terminal session, at the prompt:
 
 ```
-/plugin install master-prompt --marketplace jordon-sudo/claude-mods
+/plugin install master-prompt --marketplace jordon-sudo/Claude-Mods
 ```
 
 ```
-/plugin install usage-meter --marketplace jordon-sudo/claude-mods
+/plugin install usage-meter --marketplace jordon-sudo/Claude-Mods
 ```
 
 From a shell instead:
 
 ```
-claude plugin install master-prompt --marketplace jordon-sudo/claude-mods
+claude plugin install master-prompt --marketplace jordon-sudo/Claude-Mods
 ```
 
 In the **desktop app**, where `/plugin` does not run: click **+** next to the
 message box, then **Plugins**, then **Add marketplace** with
-`jordon-sudo/claude-mods`, then **Add plugin**.
+`jordon-sudo/Claude-Mods`, then **Add plugin**.
 
-This repository is private, so installing it needs a GitHub account that can
-read it and a machine that already holds a git credential for github.com — an
-SSH key, or `gh auth login` followed by `gh auth setup-git`. The install itself
-never prompts for one.
+If you set this repository to private, installing it needs a GitHub account
+that can read it and a machine that already holds a git credential for
+github.com — an SSH key, or `gh auth login` followed by `gh auth setup-git`.
+The install never prompts for one. While the repository is public, anyone with
+the link can read the code and install the mods, no credential needed.
 
 ## Licence
 
