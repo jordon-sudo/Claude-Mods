@@ -2,6 +2,7 @@
   "name": "dublow-mods",
   "owner": { "name": "DubLow Digital" },
   "plugins": [
-    { "name": "master-prompt", "source": "./master-prompt" }
+    { "name": "usage-meters", "source": "./usage-meters" },
+    { "name": "grok-enhancer", "source": "./grok-enhancer" }
   ]
 }

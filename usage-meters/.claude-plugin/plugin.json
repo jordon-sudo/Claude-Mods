@@ -1,0 +1,10 @@
+{
+  "name": "usage-meters",
+  "version": "1.0.0",
+  "description": "Your 5-hour and weekly plan usage, this chat's context window and the prompt cache, in one row above the message box.",
+  "author": {
+    "name": "DubLow Digital"
+  },
+  "license": "MIT",
+  "types": "./types/index.d.ts"
+}

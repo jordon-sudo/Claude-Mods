@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { INK, LABEL, left, pct, ring, sweep, toneOf } from './figures'
+import { INK, left, pct, ring, toneOf } from './figures'
 
 test('the ring carries its name inside, and no figure', () => {
   const svg = ring('5h', 23.5)
@@ -39,14 +39,4 @@ test('pct and left read the way a person would say them', () => {
   expect(left(7_200_000)).toBe('2h 0m')
   expect(left(259_200_000)).toBe('3d 0h')
   expect(left(0)).toBe('now')
-})
-
-test('the rainbow runs a colour per letter and repeats', () => {
-  const colours = [...LABEL].map((_, i) => sweep(i))
-
-  expect(colours[0]).toBe('#ff5f6d')
-  expect(colours[1]).toBe('#ff9f45')
-  // Six colours, so the seventh letter starts the cycle again.
-  expect(colours[6]).toBe(colours[0])
-  expect(new Set(colours).size).toBe(6)
 })

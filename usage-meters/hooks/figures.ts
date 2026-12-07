@@ -70,21 +70,3 @@ export const left = (ms: number): string => {
 
   return minutes > 0 ? `${minutes}m` : `${Math.max(1, Math.round(ms / 1000))}s`
 }
-
-export const RAINBOW = [
-  '#ff5f6d',
-  '#ff9f45',
-  '#ffd93d',
-  '#52d681',
-  '#45c2ff',
-  '#8b7bff',
-]
-
-export const LABEL = 'Enhance Prompt'
-
-/** The four-pointed sparkle that sits in the button's chip. */
-export const SPARKLE = '\u2726'
-
-/** The rainbow repeats across the label, a colour a letter, as the band shows. */
-export const sweep = (index: number): string =>
-  RAINBOW[index % RAINBOW.length] ?? '#ffffff'

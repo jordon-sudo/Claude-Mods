@@ -1,0 +1,31 @@
+{
+  "name": "grok-enhancer",
+  "version": "1.0.0",
+  "description": "Rewrites your rough prompt into a good one through Grok (xAI), and hands it back above the message box to edit before it is sent.",
+  "author": {
+    "name": "DubLow Digital"
+  },
+  "license": "MIT",
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "xai_api_key": {
+      "type": "string",
+      "title": "xAI API key",
+      "description": "From console.x.ai, API Keys. Kept in secure storage, never in a settings file.",
+      "sensitive": true
+    },
+    "grok_model": {
+      "type": "string",
+      "title": "Grok model",
+      "description": "The xAI model id to rewrite with.",
+      "default": "grok-4.7"
+    },
+    "mode": {
+      "type": "string",
+      "title": "What happens on Enter",
+      "description": "review: hand the rewrite back to edit before sending. swap: send the rewrite straight away.",
+      "options": ["review", "swap"],
+      "default": "review"
+    }
+  }
+}

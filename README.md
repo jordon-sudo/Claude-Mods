@@ -1,49 +1,32 @@
 # DubLow Claude mods
 
-One mod for Claude Code — the CLI and the desktop app — that changes the row
-above your message box.
+Two mods for Claude Code — the terminal, and the **Code tab** of the Claude
+desktop app.
 
-**[`master-prompt`](./master-prompt)** draws a single row holding:
+## [`usage-meters`](./usage-meters)
 
-- three rings — your **5h** and **7d** plan-usage windows and this chat's
-  **ctx** context fill, each named inside the ring with its figure beside it;
-- the prompt cache, warm or cold, with the time or tokens left;
-- an **✦ Enhance Prompt** button that rewrites a rough draft into a properly
-  built prompt — goal, context, format, example, room for follow-ups.
-
-In a terminal the button rewrites the box in place, with a **Revert** beside
-it. In the Claude desktop app, which draws its own message box no mod may
-write, the button arms instead: press Enter and the send is held back, the
-rewrite handed to you on the clipboard to paste, edit and send yourself.
-
-The rewrite runs on **Groq's free tier**, so it costs nothing against your
-Claude plan. See the [mod's README](./master-prompt) for the one-time key setup
-and everything else.
-
-## Installing
-
-In a terminal session, at the prompt:
+Your **5h** and **7d** plan-usage windows, this chat's **ctx** context fill and
+the **prompt cache**, in one row above the message box. Rings on the desktop,
+text in a terminal. `/plan-usage` says the same in words.
 
 ```
-/plugin install master-prompt --marketplace jordon-sudo/Claude-Mods
+/plugin install usage-meters --marketplace jordon-sudo/Claude-Mods
 ```
 
-From a shell instead:
+## [`grok-enhancer`](./grok-enhancer)
+
+Rewrites a rough prompt into a good one through **Grok** (xAI) and hands it
+back above the message box **in a field you can edit** before it is sent.
+Billed to your xAI account, not your Claude plan.
 
 ```
-claude plugin install master-prompt --marketplace jordon-sudo/Claude-Mods
+/plugin install grok-enhancer --marketplace jordon-sudo/Claude-Mods
 ```
 
-In the **desktop app**, where `/plugin` does not run: click **+** next to the
-message box, then **Plugins**, then **Add marketplace** with
-`jordon-sudo/Claude-Mods`, then **Add plugin**.
+Needs an xAI key, asked for in a masked box by `/plugin configure
+grok-enhancer` and kept in secure storage. See the
+[mod's README](./grok-enhancer) for the rest.
 
-If you set this repository to private, installing it needs a GitHub account
-that can read it and a machine that already holds a git credential for
-github.com — an SSH key, or `gh auth login` followed by `gh auth setup-git`.
-The install never prompts for one. While the repository is public, anyone with
-the link can read the code and install the mod, no credential needed.
+---
 
-## Licence
-
-MIT. See [LICENSE](./LICENSE).
+Both are MIT. Built by DubLow Digital.
