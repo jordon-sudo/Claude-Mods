@@ -1,0 +1,10 @@
+{
+  "name": "master-prompt",
+  "version": "0.1.0",
+  "description": "A button above the prompt box that rewrites your rough draft into a clearer, stronger prompt.",
+  "types": "./types/index.d.ts",
+  "author": {
+    "name": "DubLow Digital"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,8 @@
+{
+  "name": "dublow-mods",
+  "owner": { "name": "DubLow Digital" },
+  "plugins": [
+    { "name": "master-prompt", "source": "./master-prompt" },
+    { "name": "usage-meter", "source": "./usage-meter" }
+  ]
+}

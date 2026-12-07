@@ -1,0 +1,42 @@
+# DubLow Claude mods
+
+Two mods for Claude Code — the CLI and the desktop app — that change what sits
+around the message box.
+
+| Mod | What it does |
+| --- | --- |
+| [`master-prompt`](./master-prompt) | A **✨ Improve prompt** button above the message box. Type a rough thought, press it, and your draft is rewritten into a clear, structured prompt. An **Undo** puts your own words back. |
+| [`usage-meter`](./usage-meter) | A row of rings above the message box: your 5-hour and weekly plan usage, this chat's context window, and the prompt cache — with the time left on each. |
+
+Each mod has its own README with the detail.
+
+## Installing
+
+In a terminal session, at the prompt:
+
+```
+/plugin install master-prompt --marketplace jordon-sudo/claude-mods
+```
+
+```
+/plugin install usage-meter --marketplace jordon-sudo/claude-mods
+```
+
+From a shell instead:
+
+```
+claude plugin install master-prompt --marketplace jordon-sudo/claude-mods
+```
+
+In the **desktop app**, where `/plugin` does not run: click **+** next to the
+message box, then **Plugins**, then **Add marketplace** with
+`jordon-sudo/claude-mods`, then **Add plugin**.
+
+This repository is private, so installing it needs a GitHub account that can
+read it and a machine that already holds a git credential for github.com — an
+SSH key, or `gh auth login` followed by `gh auth setup-git`. The install itself
+never prompts for one.
+
+## Licence
+
+MIT. See [LICENSE](./LICENSE).

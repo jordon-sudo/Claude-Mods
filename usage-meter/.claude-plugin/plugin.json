@@ -1,0 +1,8 @@
+{
+  "name": "usage-meter",
+  "version": "0.1.0",
+  "description": "Rings above the prompt box for your 5-hour and weekly plan usage and this chat's context window.",
+  "author": { "name": "DubLow Digital" },
+  "license": "MIT",
+  "types": "./types/index.d.ts"
+}
